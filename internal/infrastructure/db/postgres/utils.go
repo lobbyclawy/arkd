@@ -29,6 +29,11 @@ func OpenDb(dsn string, autoCreate bool) (*sql.DB, error) {
 		return nil, fmt.Errorf("failed to open postgres db: %v", err)
 	}
 
+	db.SetMaxOpenConns(50)
+	db.SetMaxIdleConns(50)
+	db.SetConnMaxIdleTime(5 * time.Minute)
+	db.SetConnMaxLifetime(30 * time.Minute)
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := connectDB(ctx, db, dsn, autoCreate); err != nil {
