@@ -37,7 +37,12 @@ func (r *intentFeesRepo) Close() {
 }
 
 func (r *intentFeesRepo) GetIntentFees(ctx context.Context) (*domain.IntentFees, error) {
-	intentFees, err := r.querier.SelectLatestIntentFees(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	intentFees, err := r.querier.SelectLatestIntentFees(dbCtx)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return &domain.IntentFees{}, nil

@@ -34,7 +34,12 @@ func NewScheduledSessionRepository(config ...interface{}) (domain.ScheduledSessi
 }
 
 func (r *scheduledSessionRepository) Get(ctx context.Context) (*domain.ScheduledSession, error) {
-	scheduledSession, err := r.querier.SelectLatestScheduledSession(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	scheduledSession, err := r.querier.SelectLatestScheduledSession(dbCtx)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

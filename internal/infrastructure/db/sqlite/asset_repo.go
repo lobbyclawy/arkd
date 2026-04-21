@@ -124,7 +124,12 @@ func (r *assetRepository) GetAssets(
 		return nil, nil
 	}
 
-	rows, err := r.querier.SelectAssetsWithUnspentAmountsByIds(ctx, assetIds)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectAssetsWithUnspentAmountsByIds(dbCtx, assetIds)
 	if err != nil {
 		return nil, err
 	}
@@ -169,7 +174,12 @@ func (r *assetRepository) GetAssets(
 }
 
 func (r *assetRepository) GetControlAsset(ctx context.Context, assetID string) (string, error) {
-	controlID, err := r.querier.SelectControlAssetByID(ctx, assetID)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	controlID, err := r.querier.SelectControlAssetByID(dbCtx, assetID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return "", fmt.Errorf("no control asset found")
@@ -183,7 +193,12 @@ func (r *assetRepository) GetControlAsset(ctx context.Context, assetID string) (
 }
 
 func (r *assetRepository) AssetExists(ctx context.Context, assetID string) (bool, error) {
-	_, err := r.querier.SelectAssetExists(ctx, assetID)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	_, err = r.querier.SelectAssetExists(dbCtx, assetID)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return false, nil

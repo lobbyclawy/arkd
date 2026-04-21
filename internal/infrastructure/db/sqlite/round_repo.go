@@ -40,11 +40,16 @@ func (r *roundRepository) Close() {
 func (r *roundRepository) GetRoundIds(
 	ctx context.Context, startedAfter, startedBefore int64, withFailed, withCompleted bool,
 ) ([]string, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	var roundIDs []string
 	if startedAfter == 0 && startedBefore == 0 {
 		// Use filtering query when no time range is specified
 		ids, err := r.querier.SelectRoundIdsWithFilters(
-			ctx,
+			dbCtx,
 			queries.SelectRoundIdsWithFiltersParams{
 				WithFailed:    withFailed,
 				WithCompleted: withCompleted,
@@ -58,7 +63,7 @@ func (r *roundRepository) GetRoundIds(
 	} else {
 		// Use time range filtering query
 		ids, err := r.querier.SelectRoundIdsInTimeRangeWithFilters(
-			ctx,
+			dbCtx,
 			queries.SelectRoundIdsInTimeRangeWithFiltersParams{
 				StartTs:       startedAfter,
 				EndTs:         startedBefore,
@@ -215,7 +220,12 @@ func (r *roundRepository) AddOrUpdateRound(ctx context.Context, round domain.Rou
 }
 
 func (r *roundRepository) GetRoundWithId(ctx context.Context, id string) (*domain.Round, error) {
-	rows, err := r.querier.SelectRoundWithId(ctx, id)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectRoundWithId(dbCtx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +251,7 @@ func (r *roundRepository) GetRoundWithId(ctx context.Context, id string) (*domai
 	round := rounds[0]
 	roundID := sql.NullString{String: round.Id, Valid: true}
 
-	receivers, err := r.querier.SelectIntentReceiversByRoundId(ctx, roundID)
+	receivers, err := r.querier.SelectIntentReceiversByRoundId(dbCtx, roundID)
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +259,7 @@ func (r *roundRepository) GetRoundWithId(ctx context.Context, id string) (*domai
 		applyReceiverToRound(round, row.IntentWithReceiversVw)
 	}
 
-	vtxoInputs, err := r.querier.SelectVtxoInputsByRoundId(ctx, roundID)
+	vtxoInputs, err := r.querier.SelectVtxoInputsByRoundId(dbCtx, roundID)
 	if err != nil {
 		return nil, err
 	}
@@ -263,7 +273,12 @@ func (r *roundRepository) GetRoundWithId(ctx context.Context, id string) (*domai
 func (r *roundRepository) GetRoundWithCommitmentTxid(
 	ctx context.Context, txid string,
 ) (*domain.Round, error) {
-	rows, err := r.querier.SelectRoundWithTxid(ctx, txid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectRoundWithTxid(dbCtx, txid)
 	if err != nil {
 		return nil, err
 	}
@@ -289,7 +304,7 @@ func (r *roundRepository) GetRoundWithCommitmentTxid(
 	round := rounds[0]
 	roundID := sql.NullString{String: round.Id, Valid: true}
 
-	receivers, err := r.querier.SelectIntentReceiversByRoundId(ctx, roundID)
+	receivers, err := r.querier.SelectIntentReceiversByRoundId(dbCtx, roundID)
 	if err != nil {
 		return nil, err
 	}
@@ -297,7 +312,7 @@ func (r *roundRepository) GetRoundWithCommitmentTxid(
 		applyReceiverToRound(round, row.IntentWithReceiversVw)
 	}
 
-	vtxoInputs, err := r.querier.SelectVtxoInputsByRoundId(ctx, roundID)
+	vtxoInputs, err := r.querier.SelectVtxoInputsByRoundId(dbCtx, roundID)
 	if err != nil {
 		return nil, err
 	}
@@ -311,7 +326,12 @@ func (r *roundRepository) GetRoundWithCommitmentTxid(
 func (r *roundRepository) GetRoundStats(
 	ctx context.Context, id string,
 ) (*domain.RoundStats, error) {
-	rs, err := r.querier.SelectRoundStats(ctx, id)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rs, err := r.querier.SelectRoundStats(dbCtx, id)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
@@ -372,13 +392,23 @@ func (r *roundRepository) GetRoundStats(
 }
 
 func (r *roundRepository) GetSweepableRounds(ctx context.Context) ([]string, error) {
-	return r.querier.SelectSweepableRounds(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.querier.SelectSweepableRounds(dbCtx)
 }
 
 func (r *roundRepository) GetRoundForfeitTxs(
 	ctx context.Context, commitmentTxid string,
 ) ([]domain.ForfeitTx, error) {
-	rows, err := r.querier.SelectRoundForfeitTxs(ctx, commitmentTxid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectRoundForfeitTxs(dbCtx, commitmentTxid)
 	if err != nil {
 		return nil, err
 	}
@@ -397,7 +427,12 @@ func (r *roundRepository) GetRoundForfeitTxs(
 func (r *roundRepository) GetRoundConnectorTree(
 	ctx context.Context, commitmentTxid string,
 ) (tree.FlatTxTree, error) {
-	rows, err := r.querier.SelectRoundConnectors(ctx, commitmentTxid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectRoundConnectors(dbCtx, commitmentTxid)
 	if err != nil {
 		return nil, err
 	}
@@ -424,13 +459,23 @@ func (r *roundRepository) GetRoundConnectorTree(
 }
 
 func (r *roundRepository) GetSweptRoundsConnectorAddress(ctx context.Context) ([]string, error) {
-	return r.querier.SelectSweptRoundsConnectorAddress(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return r.querier.SelectSweptRoundsConnectorAddress(dbCtx)
 }
 
 func (r *roundRepository) GetRoundVtxoTree(
 	ctx context.Context, txid string,
 ) (tree.FlatTxTree, error) {
-	rows, err := r.querier.SelectRoundVtxoTree(ctx, txid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectRoundVtxoTree(dbCtx, txid)
 	if err != nil {
 		return nil, err
 	}
@@ -456,7 +501,12 @@ func (r *roundRepository) GetRoundVtxoTree(
 }
 
 func (r *roundRepository) GetTxsWithTxids(ctx context.Context, txids []string) ([]string, error) {
-	rows, err := r.querier.SelectTxs(ctx, queries.SelectTxsParams{
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.querier.SelectTxs(dbCtx, queries.SelectTxsParams{
 		Ids1: txids,
 		Ids2: txids,
 		Ids3: txids,
@@ -479,13 +529,18 @@ func (r *roundRepository) GetTxsWithTxids(ctx context.Context, txids []string) (
 func (r *roundRepository) GetRoundsWithCommitmentTxids(
 	ctx context.Context, txids []string,
 ) (map[string]any, error) {
-	txids, err := r.querier.SelectRoundsWithTxids(ctx, txids)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	matchedTxids, err := r.querier.SelectRoundsWithTxids(dbCtx, txids)
 	if err != nil {
 		return nil, err
 	}
 
 	resp := make(map[string]any)
-	for _, txid := range txids {
+	for _, txid := range matchedTxids {
 		resp[txid] = nil
 	}
 	return resp, nil
@@ -495,7 +550,12 @@ func (r *roundRepository) GetIntentByTxid(
 	ctx context.Context,
 	txid string,
 ) (*domain.Intent, error) {
-	intent, err := r.querier.SelectIntentByTxid(ctx, sql.NullString{String: txid, Valid: true})
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	intent, err := r.querier.SelectIntentByTxid(dbCtx, sql.NullString{String: txid, Valid: true})
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil

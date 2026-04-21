@@ -38,7 +38,12 @@ func (r *convictionRepository) Close() {
 }
 
 func (r *convictionRepository) Get(ctx context.Context, id string) (domain.Conviction, error) {
-	conviction, err := r.querier.SelectConviction(ctx, id)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	conviction, err := r.querier.SelectConviction(dbCtx, id)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("conviction with id %s not found", id)
@@ -53,10 +58,15 @@ func (r *convictionRepository) GetActiveScriptConvictions(
 	ctx context.Context,
 	script string,
 ) ([]domain.ScriptConviction, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	currentTime := time.Now().Unix()
 
 	convictions, err := r.querier.SelectActiveScriptConvictions(
-		ctx,
+		dbCtx,
 		queries.SelectActiveScriptConvictionsParams{
 			Script: sql.NullString{
 				String: script,
@@ -107,9 +117,13 @@ func (r *convictionRepository) GetAll(
 	ctx context.Context,
 	from, to time.Time,
 ) ([]domain.Conviction, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	convictions, err := r.querier.SelectConvictionsInTimeRange(
-		ctx,
+		dbCtx,
 		queries.SelectConvictionsInTimeRangeParams{
 			FromTime: from.Unix(),
 			ToTime:   to.Unix(),
@@ -135,8 +149,12 @@ func (r *convictionRepository) GetByRoundID(
 	ctx context.Context,
 	roundID string,
 ) ([]domain.Conviction, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
 
-	convictions, err := r.querier.SelectConvictionsByRoundID(ctx, roundID)
+	convictions, err := r.querier.SelectConvictionsByRoundID(dbCtx, roundID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get convictions by round ID: %w", err)
 	}

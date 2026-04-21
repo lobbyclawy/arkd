@@ -72,7 +72,12 @@ func (v *offchainTxRepository) AddOrUpdateOffchainTx(
 func (v *offchainTxRepository) GetOffchainTx(
 	ctx context.Context, txid string,
 ) (*domain.OffchainTx, error) {
-	rows, err := v.querier.SelectOffchainTx(ctx, txid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := v.querier.SelectOffchainTx(dbCtx, txid)
 	if err != nil {
 		return nil, err
 	}

@@ -106,7 +106,12 @@ func (v *vtxoRepository) AddVtxos(ctx context.Context, vtxos []domain.Vtxo) erro
 func (v *vtxoRepository) GetAllSweepableUnrolledVtxos(
 	ctx context.Context,
 ) ([]domain.Vtxo, error) {
-	res, err := v.querier.SelectSweepableUnrolledVtxos(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := v.querier.SelectSweepableUnrolledVtxos(dbCtx)
 	if err != nil {
 		return nil, err
 	}
@@ -121,11 +126,16 @@ func (v *vtxoRepository) GetAllSweepableUnrolledVtxos(
 func (v *vtxoRepository) GetAllNonUnrolledVtxos(
 	ctx context.Context, pubkey string,
 ) ([]domain.Vtxo, []domain.Vtxo, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	withPubkey := len(pubkey) > 0
 
 	var rows []queries.VtxoVw
 	if withPubkey {
-		res, err := v.querier.SelectNotUnrolledVtxosWithPubkey(ctx, pubkey)
+		res, err := v.querier.SelectNotUnrolledVtxosWithPubkey(dbCtx, pubkey)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -134,7 +144,7 @@ func (v *vtxoRepository) GetAllNonUnrolledVtxos(
 			rows = append(rows, row.VtxoVw)
 		}
 	} else {
-		res, err := v.querier.SelectNotUnrolledVtxos(ctx)
+		res, err := v.querier.SelectNotUnrolledVtxos(dbCtx)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -166,10 +176,15 @@ func (v *vtxoRepository) GetAllNonUnrolledVtxos(
 func (v *vtxoRepository) GetVtxos(
 	ctx context.Context, outpoints []domain.Outpoint,
 ) ([]domain.Vtxo, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	vtxos := make([]domain.Vtxo, 0, len(outpoints))
 	for _, o := range outpoints {
 		res, err := v.querier.SelectVtxo(
-			ctx,
+			dbCtx,
 			queries.SelectVtxoParams{
 				Txid: o.Txid,
 				Vout: int64(o.VOut),
@@ -204,7 +219,12 @@ func (v *vtxoRepository) GetVtxos(
 }
 
 func (v *vtxoRepository) GetAllVtxos(ctx context.Context) ([]domain.Vtxo, error) {
-	res, err := v.querier.SelectAllVtxos(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := v.querier.SelectAllVtxos(dbCtx)
 	if err != nil {
 		return nil, err
 	}
@@ -219,8 +239,13 @@ func (v *vtxoRepository) GetAllVtxos(ctx context.Context) ([]domain.Vtxo, error)
 func (v *vtxoRepository) GetExpiringLiquidity(
 	ctx context.Context, after, before int64,
 ) (uint64, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return 0, err
+	}
+
 	amount, err := v.querier.SelectExpiringLiquidityAmount(
-		ctx,
+		dbCtx,
 		queries.SelectExpiringLiquidityAmountParams{
 			After:  after,
 			Before: before,
@@ -241,7 +266,12 @@ func (v *vtxoRepository) GetExpiringLiquidity(
 }
 
 func (v *vtxoRepository) GetRecoverableLiquidity(ctx context.Context) (uint64, error) {
-	amount, err := v.querier.SelectRecoverableLiquidityAmount(ctx)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	amount, err := v.querier.SelectRecoverableLiquidityAmount(dbCtx)
 	if err != nil {
 		return 0, err
 	}
@@ -258,7 +288,12 @@ func (v *vtxoRepository) GetRecoverableLiquidity(ctx context.Context) (uint64, e
 func (v *vtxoRepository) GetLeafVtxosForBatch(
 	ctx context.Context, txid string,
 ) ([]domain.Vtxo, error) {
-	res, err := v.querier.SelectRoundVtxoTreeLeaves(ctx, txid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := v.querier.SelectRoundVtxoTreeLeaves(dbCtx, txid)
 	if err != nil {
 		return nil, err
 	}
@@ -392,7 +427,12 @@ func (v *vtxoRepository) GetAllVtxosWithPubKeys(
 	if err := validateTimeRange(after, before); err != nil {
 		return nil, err
 	}
-	res, err := v.querier.SelectVtxosWithPubkeys(ctx, queries.SelectVtxosWithPubkeysParams{
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := v.querier.SelectVtxosWithPubkeys(dbCtx, queries.SelectVtxosWithPubkeysParams{
 		Pubkeys: pubkeys,
 		After:   sql.NullInt64{Int64: after, Valid: true},
 		Before:  before,
@@ -425,7 +465,12 @@ func (v *vtxoRepository) GetSweepableVtxosByCommitmentTxid(
 ) (
 	[]domain.Outpoint, error,
 ) {
-	res, err := v.querier.SelectSweepableVtxoOutpointsByCommitmentTxid(ctx, commitmentTxid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := v.querier.SelectSweepableVtxoOutpointsByCommitmentTxid(dbCtx, commitmentTxid)
 	if err != nil {
 		return nil, err
 	}
@@ -444,7 +489,12 @@ func (v *vtxoRepository) GetSweepableVtxosByCommitmentTxid(
 func (v *vtxoRepository) GetAllChildrenVtxos(
 	ctx context.Context, txid string,
 ) ([]domain.Outpoint, error) {
-	res, err := v.querier.SelectVtxosOutpointsByArkTxidRecursive(ctx, txid)
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	res, err := v.querier.SelectVtxosOutpointsByArkTxidRecursive(dbCtx, txid)
 	if err != nil {
 		return nil, err
 	}
@@ -467,7 +517,12 @@ func (v *vtxoRepository) GetVtxoPubKeysByCommitmentTxid(
 		return nil, nil
 	}
 
-	taprootKeys, err := v.querier.SelectVtxoPubKeysByCommitmentTxid(ctx,
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	taprootKeys, err := v.querier.SelectVtxoPubKeysByCommitmentTxid(dbCtx,
 		queries.SelectVtxoPubKeysByCommitmentTxidParams{
 			MinAmount:      int64(withMinimumAmount),
 			CommitmentTxid: commitmentTxid,
@@ -485,8 +540,13 @@ func (v *vtxoRepository) GetPendingSpentVtxosWithPubKeys(
 	if err := validateTimeRange(after, before); err != nil {
 		return nil, err
 	}
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rows, err := v.querier.SelectPendingSpentVtxosWithPubkeys(
-		ctx,
+		dbCtx,
 		queries.SelectPendingSpentVtxosWithPubkeysParams{
 			Pubkeys: pubkeys,
 			After:   sql.NullInt64{Int64: after, Valid: true},
@@ -514,10 +574,15 @@ func (v *vtxoRepository) GetPendingSpentVtxosWithPubKeys(
 func (v *vtxoRepository) GetPendingSpentVtxosWithOutpoints(
 	ctx context.Context, outpoints []domain.Outpoint,
 ) ([]domain.Vtxo, error) {
+	dbCtx, err := sqliteCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	var vtxos []domain.Vtxo
 	for _, outpoint := range outpoints {
 		res, err := v.querier.SelectPendingSpentVtxo(
-			ctx, queries.SelectPendingSpentVtxoParams{
+			dbCtx, queries.SelectPendingSpentVtxoParams{
 				Txid: outpoint.Txid,
 				Vout: int64(outpoint.VOut),
 			},

@@ -37,6 +37,18 @@ func OpenDb(dbPath string) (*sql.DB, error) {
 	return db, nil
 }
 
+func sqliteCtx(ctx context.Context) (context.Context, error) {
+	if ctx == nil {
+		return context.Background(), nil
+	}
+
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	return context.WithoutCancel(ctx), nil
+}
+
 func extendArray[T any](arr []T, position int) []T {
 	if arr == nil {
 		return make([]T, position+1)
