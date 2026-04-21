@@ -61,8 +61,9 @@ func execTx(
 		qtx := queries.New(db).WithTx(tx)
 
 		if err := txBody(qtx); err != nil {
-			//nolint:all
-			tx.Rollback()
+			if rollbackErr := tx.Rollback(); rollbackErr != nil {
+				return fmt.Errorf("failed to rollback transaction: %w - %w", rollbackErr, err)
+			}
 
 			if isConflictError(err) {
 				lastErr = err
