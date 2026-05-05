@@ -274,9 +274,11 @@ func (s *service) bumpAnchorTx(
 	// Estimate for the size of the bump transaction.
 	weightEstimator := input.TxWeightEstimator{}
 
-	// TODO: weightEstimator doesn't support P2A size, using P2WSH will lead to a small
-	// over-estimation. Use the exact P2A size once supported.
-	weightEstimator.AddNestedP2WSHInput(lntypes.VByte(3).ToWU())
+	// P2A is anyone-can-spend and is finalized with an empty witness stack.
+	// Model it as a generic witness input with a 0-item witness, which weighs
+	// a single varint byte. Using a nested P2WSH placeholder over-estimates
+	// fees and can reject otherwise valid CPFP bumps.
+	weightEstimator.AddWitnessInput(lntypes.WeightUnit(1))
 
 	// We assume only one UTXO will be selected to have a correct estimation
 	weightEstimator.AddTaprootKeySpendInput(txscript.SigHashDefault)
